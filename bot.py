@@ -16,6 +16,7 @@ ADMIN_ID = int(os.getenv("ADMIN_ID", "6471646373"))
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "@Ayollik_jozibasi_admin")
 DB_PATH = os.getenv("DB_PATH", "game.db")
 
+CHANNEL_ID = None  # ishga tushganda aniqlanadi
 NEED = 10    # har bir ishtirokchi taklif qilishi kerak bo'lgan odamlar soni
 GOAL = 500   # g'oliblarni tanlash uchun minimal ishtirokchilar soni
 # Do'stlarga boradigan tavsif matni (havola shu matn bilan birga yuboriladi).
@@ -24,7 +25,7 @@ INVITE_TEXT = """🌸 AYOLLIGINGIZNI TIKLASHGA TAYYORMISIZ?
 
 Tug‘ruqdan keyingi kenglik hissi, sezuvchanlik pasayishi yoki tos tubi mushaklari zaifligidan bezovtamisiz?
 
-💎 YECHIM BOR «AYOLLIKNI TIKLASH» kursida siz tabiiy torlikni tiklovchi,sezuvchanlikni oshiruvchi,havo chiqishi va siydik tomchilashi kabi muamolarni bartaraf etuvchi intim mashqlarni 20 ta videodars orqali, kuniga atigi 15 daqiqa vaqt ajratib o‘rganasiz!
+💎 «AYOLLIKNI TIKLASH» kursida siz Kegel va boshqa maxsus mashqlarni, to‘g‘ri nafas olish texnikalarini 20 ta videodars orqali, kuniga atigi 15 daqiqada o‘rganasiz!
 
 🎁 ENG QIZIG‘I! 300 000 SO‘MLIK KURSNI BEPUL YUTIB OLISHINGIZ MUMKIN!
 
@@ -250,7 +251,10 @@ async def check_progress(inviter_id):
 
 @dp.chat_member_handler()
 async def on_member(u: types.ChatMemberUpdated):
-    if (u.chat.username or "").lower() != CHANNEL.lstrip("@").lower():
+    logging.info("chat_member: chat=%s old=%s new=%s link=%s",
+                 u.chat.id, u.old_chat_member.status, u.new_chat_member.status,
+                 getattr(getattr(u, "invite_link", None), "invite_link", None))
+    if CHANNEL_ID is not None and u.chat.id != CHANNEL_ID:
         return
     old, new = u.old_chat_member.status, u.new_chat_member.status
     uid = u.new_chat_member.user.id
@@ -359,7 +363,33 @@ async def save_welcome(m: types.Message):
     await m.answer(m.html_text, reply_markup=welcome_kb())
 
 
+async def on_startup(dp):
+    global CHANNEL_ID
+    try:
+        chat = await bot.get_chat(CHANNEL)
+        CHANNEL_ID = chat.id
+        me = await bot.get_me()
+        member = await bot.get_chat_member(CHANNEL_ID, me.id)
+        logging.info("Kanal: %s, bot statusi: %s", CHANNEL_ID, member.status)
+        if member.status != "administrator":
+            await bot.send_message(
+                ADMIN_ID,
+                f"⚠️ Bot {CHANNEL} kanalida admin emas! Takliflar hisoblanishi uchun botni kanalga admin qiling.")
+        elif not getattr(member, "can_invite_users", True):
+            await bot.send_message(
+                ADMIN_ID,
+                "⚠️ Botga «Obunachilarni qo'shish» (invite users) huquqi berilmagan. Admin huquqlarida uni yoqing.")
+        else:
+            await bot.send_message(ADMIN_ID, f"✅ Bot ishga tushdi. {CHANNEL} kanalida admin, huquqlar to'g'ri.")
+    except Exception as e:
+        logging.error("Kanalni tekshirib bo'lmadi: %s", e)
+        try:
+            await bot.send_message(ADMIN_ID, f"⚠️ Kanalni tekshirib bo'lmadi ({CHANNEL}): {e}")
+        except Exception:
+            pass
+
+
 if __name__ == "__main__":
     init_db()
-    executor.start_polling(dp, skip_updates=True,
+    executor.start_polling(dp, skip_updates=True, on_startup=on_startup,
                            allowed_updates=["message", "callback_query", "chat_member"])
