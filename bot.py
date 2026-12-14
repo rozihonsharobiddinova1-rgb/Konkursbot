@@ -161,12 +161,6 @@ async def show_main(user, chat_id):
     cnt = count_invites(user.id)
     await bot.send_message(chat_id, main_text(cnt, count_participants(), link),
                            reply_markup=main_kb(link), disable_web_page_preview=True)
-    # Do'stlarga yuborishga tayyor xabar: tavsif + havola
-    await bot.send_message(
-        chat_id,
-        "👇 Quyidagi xabarni dugonalaringizga yuboring (forward qiling):")
-    await bot.send_message(chat_id, f"{html.escape(INVITE_TEXT)}\n\n{link}",
-                           disable_web_page_preview=True)
 
 
 def sub_kb():
@@ -179,13 +173,23 @@ def sub_kb():
 # ---------------- Foydalanuvchi buyruqlari ----------------
 @dp.message_handler(commands=["start"])
 async def cmd_start(m: types.Message):
-    await m.answer(WELCOME_TEXT)
-    await m.answer(rules_text())
-    if not await is_subscribed(m.from_user.id):
-        await m.answer("Avval kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing 👇",
-                       reply_markup=sub_kb())
+    kb = InlineKeyboardMarkup()
+    kb.add(InlineKeyboardButton("🏆 Konkurs shartlari", callback_data="rules"))
+    await m.answer(WELCOME_TEXT, reply_markup=kb)
+
+
+@dp.callback_query_handler(lambda c: c.data == "rules")
+async def cb_rules(c: types.CallbackQuery):
+    await c.answer()
+    chat_id = c.message.chat.id
+    await bot.send_message(chat_id, rules_text())
+    if not await is_subscribed(c.from_user.id):
+        await bot.send_message(
+            chat_id,
+            "Avval kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing 👇",
+            reply_markup=sub_kb())
         return
-    await show_main(m.from_user, m.chat.id)
+    await show_main(c.from_user, chat_id)
 
 
 @dp.callback_query_handler(lambda c: c.data == "check")
