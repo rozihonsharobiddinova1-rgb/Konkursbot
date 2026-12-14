@@ -24,7 +24,7 @@ INVITE_TEXT = """🌸 AYOLLIGINGIZNI TIKLASHGA TAYYORMISIZ?
 
 Tug‘ruqdan keyingi kenglik hissi, sezuvchanlik pasayishi yoki tos tubi mushaklari zaifligidan bezovtamisiz?
 
-💎 YECHIM BOR «AYOLLIKNI TIKLASH» kursida siz tabiiy torlikni tiklovchi,sezuvchanlikni oshiruvchi,havo chiqishi va siydik tomchilashi kabi muamolarni bartaraf etivchi intim mashqlarni 20 ta videodars orqali, kuniga atigi 15 daqiqa vaqt ajratib o‘rganasiz!
+💎 YECHIM BOR «AYOLLIKNI TIKLASH» kursida siz tabiiy torlikni tiklovchi,sezuvchanlikni oshiruvchi,havo chiqishi va siydik tomchilashi kabi muamolarni bartaraf etuvchi intim mashqlarni 20 ta videodars orqali, kuniga atigi 15 daqiqa vaqt ajratib o‘rganasiz!
 
 🎁 ENG QIZIG‘I! 300 000 SO‘MLIK KURSNI BEPUL YUTIB OLISHINGIZ MUMKIN!
 
