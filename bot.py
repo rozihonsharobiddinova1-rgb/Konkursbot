@@ -39,10 +39,22 @@ Tug‘ruqdan keyingi kenglik hissi, sezuvchanlik pasayishi yoki tos tubi mushakl
 👇 MENING TAKLIF HAVOLAM:"""
 
 PRIZES = [
-    "🥇 1-o'rin: VIP tarif",
-    "🥈 2-o'rin: Premium tarif",
-    "🥉 3-o'rin: Standart tarif",
+    "🥇 1-o'rin — VIP (300 000 so'm)",
+    "🥈 2-o'rin — PREMIUM (200 000 so'm)",
+    "🥉 3-o'rin — STANDART (100 000 so'm)",
 ]
+
+WELCOME_TEXT = """🌸 Assalomu alaykum! «AYOLLIKNI TIKLASH» loyihasiga xush kelibsiz!
+
+Bu yerda siz ayollar intim salomatligi, tos tubi mushaklarini mustahkamlash va tug‘ruqdan keyingi tiklanish haqida foydali bilimlarga ega bo‘lasiz. ❤️
+
+🎁 Sizni esa ajoyib imkoniyat kutmoqda!
+
+300 000 so‘mlik VIP, 200 000 so‘mlik PREMIUM yoki 100 000 so‘mlik STANDART tarifni BEPUL yutib olishingiz mumkin!
+
+🏆 Buning uchun konkursda ishtirok eting va 10 nafar dugonangizni kanalga taklif qiling!
+
+👇 Ishtirok etish uchun quyidagi shartlarni bajaring."""
 
 bot = Bot(token=TOKEN, parse_mode="HTML")
 dp = Dispatcher(bot)
@@ -114,19 +126,25 @@ async def ensure_link(user):
     return inv.invite_link
 
 
+def rules_text():
+    prizes = "\n".join(PRIZES)
+    return (
+        "🏆 <b>Konkurs shartlari</b>\n\n"
+        f"1️⃣ Kanalga obuna bo'ling.\n"
+        f"2️⃣ Shaxsiy havolangiz orqali <b>{NEED} nafar dugonangizni</b> kanalga taklif qiling.\n"
+        f"3️⃣ {NEED} ta to'lganda siz konkurs ishtirokchisi bo'lasiz.\n\n"
+        f"<b>Sovrinlar:</b>\n{prizes}\n\n"
+        f"Ishtirokchilar soni {GOAL} taga yetgach, g'oliblar tasodifiy tanlanadi."
+    )
+
+
 def main_text(cnt, total, link):
     bar = "🟩" * min(cnt, NEED) + "⬜" * max(NEED - cnt, 0)
-    prizes = "\n".join(PRIZES)
-    status = "✅ Siz o'yin ishtirokchisisiz!" if cnt >= NEED else f"Yana {NEED - cnt} ta do'st kerak."
+    status = "✅ Siz konkurs ishtirokchisisiz!" if cnt >= NEED else f"Yana {NEED - cnt} ta dugona kerak."
     return (
-        "🎁 <b>Katta o'yin!</b>\n\n"
-        f"Kanalga <b>{NEED} ta tanishingizni</b> taklif qiling va o'yinda ishtirok eting.\n\n"
-        f"<b>Sovrinlar:</b>\n{prizes}\n\n"
-        f"G'oliblar ishtirokchilar soni {GOAL} taga yetgach, tasodifiy tanlanadi.\n\n"
         f"👥 Sizning natijangiz: <b>{cnt}/{NEED}</b>\n{bar}\n{status}\n\n"
-        f"🏆 O'yin ishtirokchilari: <b>{total}/{GOAL}</b>\n\n"
-        f"🔗 Sizning shaxsiy havolangiz:\n{link}\n\n"
-        "Shu havolani do'stlaringizga yuboring!"
+        f"🏆 Konkurs ishtirokchilari: <b>{total}/{GOAL}</b>\n\n"
+        f"🔗 Sizning shaxsiy havolangiz:\n{link}"
     )
 
 
@@ -146,7 +164,7 @@ async def show_main(user, chat_id):
     # Do'stlarga yuborishga tayyor xabar: tavsif + havola
     await bot.send_message(
         chat_id,
-        "👇 Quyidagi xabarni do'stlaringizga yuboring (forward qiling):")
+        "👇 Quyidagi xabarni dugonalaringizga yuboring (forward qiling):")
     await bot.send_message(chat_id, f"{html.escape(INVITE_TEXT)}\n\n{link}",
                            disable_web_page_preview=True)
 
@@ -161,8 +179,10 @@ def sub_kb():
 # ---------------- Foydalanuvchi buyruqlari ----------------
 @dp.message_handler(commands=["start"])
 async def cmd_start(m: types.Message):
+    await m.answer(WELCOME_TEXT)
+    await m.answer(rules_text())
     if not await is_subscribed(m.from_user.id):
-        await m.answer("O'yinda qatnashish uchun avval kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing 👇",
+        await m.answer("Avval kanalimizga obuna bo'ling, so'ng «Tekshirish» tugmasini bosing 👇",
                        reply_markup=sub_kb())
         return
     await show_main(m.from_user, m.chat.id)
