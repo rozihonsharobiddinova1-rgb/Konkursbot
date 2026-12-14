@@ -46,15 +46,21 @@ PRIZES = [
 
 WELCOME_TEXT = """🌸 Assalomu alaykum! «AYOLLIKNI TIKLASH» loyihasiga xush kelibsiz!
 
-Bu yerda siz ayollar intim salomatligi, tos tubi mushaklarini mustahkamlash va tug‘ruqdan keyingi tiklanish haqida foydali bilimlarga ega bo‘lasiz. ❤️
+💗 Bu loyihada siz ayollar intim salomatligi va tug‘ruqdan keyingi tiklanish haqida foydali bilimlarga ega bo‘lasiz.
 
-🎁 Sizni esa ajoyib imkoniyat kutmoqda!
+💪 Tos tubi mushaklarini mustahkamlash mashqlari.
+🌷 Kegel va intim gimnastika texnikalari.
+🤱 Tug‘ruqdan keyingi tiklanish bo‘yicha tavsiyalar.
 
-300 000 so‘mlik VIP, 200 000 so‘mlik PREMIUM yoki 100 000 so‘mlik STANDART tarifni BEPUL yutib olishingiz mumkin!
+🎁 SIZ UCHUN AJOYIB SOVG‘A!
 
-🏆 Buning uchun konkursda ishtirok eting va 10 nafar dugonangizni kanalga taklif qiling!
+🏆 1-o‘rin — 300 000 so‘mlik VIP tarif.
+🥈 2-o‘rin — 200 000 so‘mlik PREMIUM tarif.
+🥉 3-o‘rin — 100 000 so‘mlik STANDART tarif.
 
-👇 Ishtirok etish uchun quyidagi shartlarni bajaring."""
+🔥 10 nafar dugonangizni taklif qiling va kurs tariflaridan birini BEPUL yutib oling!
+
+👇 Konkursda ishtirok etish shartlari bilan tanishing!"""
 
 bot = Bot(token=TOKEN, parse_mode="HTML")
 dp = Dispatcher(bot)
@@ -171,11 +177,15 @@ def sub_kb():
 
 
 # ---------------- Foydalanuvchi buyruqlari ----------------
-@dp.message_handler(commands=["start"])
-async def cmd_start(m: types.Message):
+def welcome_kb():
     kb = InlineKeyboardMarkup()
     kb.add(InlineKeyboardButton("🏆 Konkurs shartlari", callback_data="rules"))
-    await m.answer(WELCOME_TEXT, reply_markup=kb)
+    return kb
+
+
+@dp.message_handler(commands=["start"])
+async def cmd_start(m: types.Message):
+    await m.answer(get_meta("welcome") or WELCOME_TEXT, reply_markup=welcome_kb())
 
 
 @dp.callback_query_handler(lambda c: c.data == "rules")
@@ -321,6 +331,32 @@ async def cb_draw(c: types.CallbackQuery):
     set_meta("winners", text)
     await c.message.answer("🏆 <b>G'oliblar:</b>\n\n" + text)
     await c.answer()
+
+
+# ---------------- Salomlashuv matnini Telegram ichida o'zgartirish ----------------
+@dp.message_handler(commands=["setwelcome"])
+async def cmd_setwelcome(m: types.Message):
+    if m.from_user.id != ADMIN_ID:
+        return
+    set_meta("await_welcome", "1")
+    await m.answer("✍️ Yangi salomlashuv matnini bitta xabar qilib yuboring.\nBekor qilish: /cancel")
+
+
+@dp.message_handler(commands=["cancel"])
+async def cmd_cancel(m: types.Message):
+    if m.from_user.id != ADMIN_ID:
+        return
+    set_meta("await_welcome", "0")
+    await m.answer("Bekor qilindi.")
+
+
+@dp.message_handler(lambda m: m.from_user.id == ADMIN_ID and get_meta("await_welcome") == "1",
+                    content_types=["text"])
+async def save_welcome(m: types.Message):
+    set_meta("welcome", m.html_text)
+    set_meta("await_welcome", "0")
+    await m.answer("✅ Saqlandi. Yangi salomlashuv xabari shunday ko'rinadi:")
+    await m.answer(m.html_text, reply_markup=welcome_kb())
 
 
 if __name__ == "__main__":
