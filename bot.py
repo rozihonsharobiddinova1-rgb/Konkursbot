@@ -26,9 +26,9 @@ INVITE_TEXT = """🌸 AYOLLIGINGIZNI TIKLASHGA TAYYORMISIZ?
 
 Tug‘ruqdan keyingi kenglik hissi, sezuvchanlik pasayishi yoki tos tubi mushaklari zaifligidan bezovtamisiz?
 
-💎 «AYOLLIKNI TIKLASH» kursida siz Kegel va boshqa maxsus mashqlarni, to‘g‘ri nafas olish texnikalarini 20 ta videodars orqali, kuniga atigi 15 daqiqada o‘rganasiz!
+💎YECHIM BOR «AYOLLIKNI TIKLASH» kursida siz tabiiy torlikni tiklovchi, sezuvchanlikni oshiruvchi, havo chiqishi va siydik tomchilashi kabi muamolarni bartaraf etuvchi mashqlarni 20 ta videodars orqali, kuniga atigi 15 daqiqa vaqt ajratib o‘rganasiz!
 
-🎁 ENG QIZIG‘I! 300 000 SO‘MLIK KURSNI BEPUL YUTIB OLISHINGIZ MUMKIN!
+🎁 ENG QIZIG‘I! 300 000 SO‘MLIK VIP TARIFNI BEPUL YUTIB OLISHINGIZ MUMKIN!
 
 🏆 1-o‘rin — VIP (300 000 so‘m)
 🥈 2-o‘rin — PREMIUM (200 000 so‘m)
@@ -50,7 +50,8 @@ WELCOME_TEXT = """🌸 Assalomu alaykum! «AYOLLIKNI TIKLASH» loyihasiga xush k
 
 💗 Bu loyihada siz ayollar intim salomatligi va tug‘ruqdan keyingi tiklanish haqida foydali bilimlarga ega bo‘lasiz.
 
-💪 Tos tubi mushaklarini mustahkamlash mashqlari.
+💪 Tabiiy torlikni tiklovchi hamda sezuvchanlikni oshiruvchi eng samarali va havfsiz mashqlar
+💨 havo chiqishi va siydik tomchilashi kabi muamolarni bartaraf etish 
 🌷 Kegel va intim gimnastika texnikalari.
 🤱 Tug‘ruqdan keyingi tiklanish bo‘yicha tavsiyalar.
 
