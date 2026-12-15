@@ -17,6 +17,7 @@ ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "@Ayollik_jozibasi_admin")
 DB_PATH = os.getenv("DB_PATH", "game.db")
 
 CHANNEL_ID = None  # ishga tushganda aniqlanadi
+BOT_USERNAME = None  # ishga tushganda aniqlanadi
 NEED = 10    # har bir ishtirokchi taklif qilishi kerak bo'lgan odamlar soni
 GOAL = 500   # g'oliblarni tanlash uchun minimal ishtirokchilar soni
 # Do'stlarga boradigan tavsif matni (havola shu matn bilan birga yuboriladi).
@@ -90,6 +91,9 @@ def init_db():
     q("""CREATE TABLE IF NOT EXISTS invites(
         invited_id INTEGER PRIMARY KEY,
         inviter_id INTEGER)""", commit=True)
+    q("""CREATE TABLE IF NOT EXISTS pending(
+        user_id INTEGER PRIMARY KEY,
+        inviter_id INTEGER)""", commit=True)
     q("""CREATE TABLE IF NOT EXISTS meta(
         key TEXT PRIMARY KEY,
         value TEXT)""", commit=True)
@@ -123,14 +127,27 @@ async def is_subscribed(uid):
 
 
 async def ensure_link(user):
+    global BOT_USERNAME
+    if not BOT_USERNAME:
+        BOT_USERNAME = (await bot.get_me()).username
+    link = f"https://t.me/{BOT_USERNAME}?start=ref{user.id}"
     q("INSERT OR IGNORE INTO users(user_id, name, username) VALUES(?, ?, ?)",
       (user.id, user.full_name, user.username or ""), commit=True)
-    row = q("SELECT link FROM users WHERE user_id=?", (user.id,), one=True)
-    if row and row[0]:
-        return row[0]
-    inv = await bot.create_chat_invite_link(CHANNEL, name=f"u{user.id}")
-    q("UPDATE users SET link=? WHERE user_id=?", (inv.invite_link, user.id), commit=True)
-    return inv.invite_link
+    q("UPDATE users SET link=? WHERE user_id=?", (link, user.id), commit=True)
+    return link
+
+
+async def confirm_referral(uid):
+    """Do'st botga havola orqali kirib, kanalga obuna bo'lganda taklif hisoblanadi."""
+    row = q("SELECT inviter_id FROM pending WHERE user_id=?", (uid,), one=True)
+    if not row:
+        return
+    q("DELETE FROM pending WHERE user_id=?", (uid,), commit=True)
+    if q("SELECT 1 FROM invites WHERE invited_id=?", (uid,), one=True):
+        return
+    q("INSERT INTO invites(invited_id, inviter_id) VALUES(?, ?)", (uid, row[0]), commit=True)
+    await dbg(f"✅ Hisoblandi: {uid} obuna bo'ldi. Taklif qilgan: {row[0]}")
+    await check_progress(row[0])
 
 
 def rules_text():
@@ -164,6 +181,7 @@ def main_kb(link):
 
 
 async def show_main(user, chat_id):
+    await confirm_referral(user.id)
     link = await ensure_link(user)
     cnt = count_invites(user.id)
     await bot.send_message(chat_id, main_text(cnt, count_participants(), link),
@@ -186,6 +204,22 @@ def welcome_kb():
 
 @dp.message_handler(commands=["start"])
 async def cmd_start(m: types.Message):
+    uid = m.from_user.id
+    is_new = q("SELECT 1 FROM users WHERE user_id=?", (uid,), one=True) is None
+    q("INSERT OR IGNORE INTO users(user_id, name, username) VALUES(?, ?, ?)",
+      (uid, m.from_user.full_name, m.from_user.username or ""), commit=True)
+
+    arg = (m.get_args() or "").strip()
+    if is_new and arg.startswith("ref") and arg[3:].isdigit():
+        inviter = int(arg[3:])
+        if inviter != uid and q("SELECT 1 FROM users WHERE user_id=?", (inviter,), one=True):
+            if await is_subscribed(uid):
+                await dbg(f"{uid} kanalga allaqachon a'zo, taklif hisoblanmaydi.")
+            else:
+                q("INSERT OR IGNORE INTO pending(user_id, inviter_id) VALUES(?, ?)",
+                  (uid, inviter), commit=True)
+                await dbg(f"{uid} {inviter} havolasi orqali botga kirdi, obunani kutyapmiz.")
+
     await m.answer(get_meta("welcome") or WELCOME_TEXT, reply_markup=welcome_kb())
 
 
@@ -249,29 +283,48 @@ async def check_progress(inviter_id):
         logging.warning("Xabar yuborilmadi: %s", e)
 
 
+DEBUG = os.getenv("DEBUG", "1") == "1"  # sinov tugagach Railway'da DEBUG=0 qiling
+
+
+async def dbg(text):
+    if DEBUG:
+        try:
+            await bot.send_message(ADMIN_ID, "🔎 " + text)
+        except Exception:
+            pass
+
+
 @dp.chat_member_handler()
 async def on_member(u: types.ChatMemberUpdated):
-    logging.info("chat_member: chat=%s old=%s new=%s link=%s",
-                 u.chat.id, u.old_chat_member.status, u.new_chat_member.status,
-                 getattr(getattr(u, "invite_link", None), "invite_link", None))
-    if CHANNEL_ID is not None and u.chat.id != CHANNEL_ID:
-        return
     old, new = u.old_chat_member.status, u.new_chat_member.status
     uid = u.new_chat_member.user.id
+    link_obj = getattr(u, "invite_link", None)
+    link = link_obj.invite_link if link_obj else None
+    logging.info("chat_member: chat=%s user=%s old=%s new=%s link=%s", u.chat.id, uid, old, new, link)
+
+    if CHANNEL_ID is not None and u.chat.id != CHANNEL_ID:
+        return
 
     joined = old in ("left", "kicked") and new in ("member", "administrator", "creator")
     left = old in ("member", "restricted", "administrator", "creator") and new in ("left", "kicked")
+    await dbg(f"Kanalda o'zgarish: {uid} ({old} → {new}), havola: {link}")
 
     if joined:
-        link = getattr(u, "invite_link", None)
         if not link:
+            await dbg("Havola ma'lum emas: odam taklif havolasi orqali kirmagan.")
             return
-        row = q("SELECT user_id FROM users WHERE link=?", (link.invite_link,), one=True)
-        if not row or row[0] == uid:
+        row = q("SELECT user_id FROM users WHERE link=?", (link,), one=True)
+        if not row:
+            await dbg("Bu havola bazada topilmadi (boshqa havola yoki baza tozalangan).")
+            return
+        if row[0] == uid:
+            await dbg("Odam o'zining havolasi orqali kirdi, hisoblanmaydi.")
             return
         if q("SELECT 1 FROM invites WHERE invited_id=?", (uid,), one=True):
+            await dbg("Bu odam avval hisoblangan.")
             return
         q("INSERT INTO invites(invited_id, inviter_id) VALUES(?, ?)", (uid, row[0]), commit=True)
+        await dbg(f"✅ Hisoblandi. Taklif qilgan: {row[0]}")
         await check_progress(row[0])
     elif left:
         # Kanaldan chiqib ketgan odam hisobdan olib tashlanadi (soxta takliflarga qarshi)
@@ -364,7 +417,8 @@ async def save_welcome(m: types.Message):
 
 
 async def on_startup(dp):
-    global CHANNEL_ID
+    global CHANNEL_ID, BOT_USERNAME
+    BOT_USERNAME = (await bot.get_me()).username
     try:
         chat = await bot.get_chat(CHANNEL)
         CHANNEL_ID = chat.id
