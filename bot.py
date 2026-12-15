@@ -50,9 +50,10 @@ WELCOME_TEXT = """🌸 Assalomu alaykum! «AYOLLIKNI TIKLASH» loyihasiga xush k
 
 💗 Bu loyihada siz ayollar intim salomatligi va tug‘ruqdan keyingi tiklanish haqida foydali bilimlarga ega bo‘lasiz.
 
-💪 Tabiiy torlikni tiklovchi hamda sezuvchanlikni oshiruvchi eng samarali va havfsiz mashqlar
-💨 havo chiqishi va siydik tomchilashi kabi muamolarni bartaraf etish 
-🌷 Kegel va intim gimnastika texnikalari.
+💪 Tabiiy torlikni tiklash, sezuvchanlikni oshirish 
+
+💨 Havo chiqishi va siydik tomchilashi muamosini bartaraf etish 
+
 🤱 Tug‘ruqdan keyingi tiklanish bo‘yicha tavsiyalar.
 
 🎁 SIZ UCHUN AJOYIB SOVG‘A!
