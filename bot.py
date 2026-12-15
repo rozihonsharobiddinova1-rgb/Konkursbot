@@ -27,7 +27,7 @@ INVITE_TEXT = """🌸 AYOLLIGINGIZNI TIKLASHGA TAYYORMISIZ?
 Tug‘ruqdan keyingi kenglik hissi, sezuvchanlik pasayishi yoki tos tubi mushaklari zaifligidan bezovtamisiz?
 
 💎YECHIM BOR «AYOLLIKNI TIKLASH» kursida siz:
-💪tabiiy torlikni tiklovchi, sezuvchanlikni oshiruvchi un intim mashqlar 
+💪tabiiy torlikni tiklovchi, sezuvchanlikni oshiruvchi un intim mashqlar va 
 💨havo chiqishi va siydik tomchilashi kabi muamolarni bartaraf etuvchi kompleks mashqlarni 
 📈20 ta videodars orqali, kuniga atigi 15 daqiqa vaqt ajratib o‘rganasiz!
 
@@ -53,7 +53,7 @@ WELCOME_TEXT = """🌸 Assalomu alaykum! «AYOLLIKNI TIKLASH» loyihasiga xush k
 
 💗 Bu loyihada siz ayollar intim salomatligi va tug‘ruqdan keyingi tiklanish haqida foydali bilimlarga ega bo‘lasiz.
 
-💪 Tabiiy torlikni tiklash, sezuvchanlikni oshirish 
+💪 Tabiiy torlikni tiklash, sezuvchanlikni oshirish
 
 💨 Havo chiqishi va siydik tomchilashi muamosini bartaraf etish 
 
